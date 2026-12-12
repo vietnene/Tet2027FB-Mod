@@ -3,6 +3,8 @@
 #import <QuartzCore/QuartzCore.h>
 #import <CoreText/CoreText.h>
 #import <AVFoundation/AVFoundation.h>
+#import <PhotosUI/PhotosUI.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <objc/runtime.h>
 
 #pragma mark - Configuration Manager
@@ -13,9 +15,11 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
 + (NSUserDefaults *)prefs;
 + (UIColor *)colorFromHex:(NSString *)hex fallback:(UIColor *)fallback;
 + (UIColor *)tetRedColor;
++ (UIColor *)tetBgColor;
 + (UIColor *)peachPinkColor;
 + (UIColor *)glassTintColor;
 + (CGFloat)glassAlpha;
++ (BOOL)enableFullRedTheme;
 + (NSString *)customTitle;
 + (BOOL)enablePetals;
 + (BOOL)enableGoatRefresh;
@@ -28,6 +32,7 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
 + (BOOL)enableIntroVideo;
 + (NSString *)introVideoURL;
 + (CGFloat)introVideoDuration;
++ (NSString *)localIntroVideoPath;
 + (void)registerDefaults;
 @end
 
@@ -45,10 +50,12 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
 + (void)registerDefaults {
     [[self prefs] registerDefaults:@{
         @"tetRedHex": @"#D32F2F",
+        @"tetBgHex": @"#9E151B",
         @"peachPinkHex": @"#F48FB1",
-        @"glassTintHex": @"#FFCDD2",
-        @"glassAlpha": @(0.38),
-        @"customTitle": @"Tết Đinh Mùi",
+        @"glassTintHex": @"#B71C1C",
+        @"glassAlpha": @(0.55),
+        @"enableFullRedTheme": @(YES),
+        @"customTitle": @"BaViet",
         @"enablePetals": @(YES),
         @"enableGoatRefresh": @(YES),
         @"hiddenTabIndices": @[],
@@ -81,6 +88,11 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
                      fallback:[UIColor colorWithRed:0.827 green:0.184 blue:0.184 alpha:1.0]];
 }
 
++ (UIColor *)tetBgColor {
+    return [self colorFromHex:[[self prefs] stringForKey:@"tetBgHex"]
+                     fallback:[UIColor colorWithRed:0.620 green:0.082 blue:0.106 alpha:1.0]];
+}
+
 + (UIColor *)peachPinkColor {
     return [self colorFromHex:[[self prefs] stringForKey:@"peachPinkHex"]
                      fallback:[UIColor colorWithRed:0.957 green:0.561 blue:0.694 alpha:1.0]];
@@ -88,10 +100,11 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
 
 + (UIColor *)glassTintColor {
     return [self colorFromHex:[[self prefs] stringForKey:@"glassTintHex"]
-                     fallback:[UIColor colorWithRed:1.0 green:0.804 blue:0.824 alpha:1.0]];
+                     fallback:[UIColor colorWithRed:0.718 green:0.110 blue:0.110 alpha:1.0]];
 }
 
 + (CGFloat)glassAlpha { return [[self prefs] floatForKey:@"glassAlpha"]; }
++ (BOOL)enableFullRedTheme { return [[self prefs] boolForKey:@"enableFullRedTheme"]; }
 + (NSString *)customTitle { return [[self prefs] stringForKey:@"customTitle"] ?: @"facebook"; }
 + (BOOL)enablePetals { return [[self prefs] boolForKey:@"enablePetals"]; }
 + (BOOL)enableGoatRefresh { return [[self prefs] boolForKey:@"enableGoatRefresh"]; }
@@ -109,6 +122,10 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
 + (CGFloat)introVideoDuration {
     CGFloat d = [[self prefs] floatForKey:@"introVideoDuration"];
     return d >= 1.0 ? d : 4.0;
+}
++ (NSString *)localIntroVideoPath {
+    NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
+    return [docs stringByAppendingPathComponent:@"TetIntroVideo.mov"];
 }
 
 @end
@@ -154,7 +171,6 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
         CGSize sz = CGSizeMake(96, 76);
         UIGraphicsImageRenderer *r = [[UIGraphicsImageRenderer alloc] initWithSize:sz];
         goatImg = [r imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
-            // Cute golden curved horns (nổi bật chủ đề Tết 2027)
             UIBezierPath *hornBack = [UIBezierPath bezierPath];
             [hornBack moveToPoint:CGPointMake(62, 22)];
             [hornBack addQuadCurveToPoint:CGPointMake(48, 8) controlPoint:CGPointMake(56, 6)];
@@ -163,14 +179,10 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
             [[UIColor colorWithRed:0.95 green:0.72 blue:0.15 alpha:1.0] setStroke];
             [hornBack stroke];
 
-            // Back legs (running pose)
             [[UIColor colorWithRed:0.92 green:0.88 blue:0.82 alpha:1.0] setFill];
-            UIBezierPath *leg1 = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(24, 52, 8, 16) cornerRadius:4];
-            [leg1 fill];
-            UIBezierPath *leg2 = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(56, 52, 8, 16) cornerRadius:4];
-            [leg2 fill];
+            [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(24, 52, 8, 16) cornerRadius:4] fill];
+            [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(56, 52, 8, 16) cornerRadius:4] fill];
 
-            // Fluffy cream-white body
             [[UIColor colorWithRed:1.0 green:0.98 blue:0.93 alpha:1.0] setFill];
             [[UIColor colorWithRed:0.85 green:0.20 blue:0.20 alpha:0.9] setStroke];
             UIBezierPath *body = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(20, 28, 44, 30) cornerRadius:15];
@@ -178,23 +190,17 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
             [body fill];
             [body stroke];
 
-            // Cute little tail
-            UIBezierPath *tail = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(12, 30, 12, 9)];
             [[UIColor whiteColor] setFill];
-            [tail fill];
+            [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(12, 30, 12, 9)] fill];
 
-            // Front legs with dark hooves
             [[UIColor colorWithRed:1.0 green:0.98 blue:0.93 alpha:1.0] setFill];
-            UIBezierPath *leg3 = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(32, 50, 8, 18) cornerRadius:4];
-            [leg3 fill];
-            UIBezierPath *leg4 = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(62, 48, 8, 18) cornerRadius:4];
-            [leg4 fill];
+            [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(32, 50, 8, 18) cornerRadius:4] fill];
+            [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(62, 48, 8, 18) cornerRadius:4] fill];
             [[UIColor colorWithRed:0.35 green:0.22 blue:0.18 alpha:1.0] setFill];
             [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(32, 63, 8, 5) cornerRadius:2] fill];
             [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(62, 61, 8, 5) cornerRadius:2] fill];
 
-            // Festive Red Tet Scarf fluttering behind
-            [[UIColor colorWithRed:0.90 green:0.10 blue:0.15 alpha:1.0] setFill];
+            [[UIColor colorWithRed:1.0 green:0.82 blue:0.15 alpha:1.0] setFill];
             UIBezierPath *scarfTrail = [UIBezierPath bezierPath];
             [scarfTrail moveToPoint:CGPointMake(58, 36)];
             [scarfTrail addQuadCurveToPoint:CGPointMake(34, 24) controlPoint:CGPointMake(46, 22)];
@@ -204,19 +210,15 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
             [scarfTrail fill];
             [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(54, 34, 15, 8) cornerRadius:4] fill];
 
-            // Head (facing right)
             [[UIColor colorWithRed:1.0 green:0.98 blue:0.94 alpha:1.0] setFill];
             UIBezierPath *head = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(56, 16, 30, 26)];
             head.lineWidth = 2.0;
             [head fill];
             [head stroke];
 
-            // Cute floppy ear
-            UIBezierPath *ear = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(53, 21, 11, 7)];
             [[UIColor colorWithRed:1.0 green:0.84 blue:0.86 alpha:1.0] setFill];
-            [ear fill];
+            [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(53, 21, 11, 7)] fill];
 
-            // Front golden horn
             UIBezierPath *hornFront = [UIBezierPath bezierPath];
             [hornFront moveToPoint:CGPointMake(68, 20)];
             [hornFront addQuadCurveToPoint:CGPointMake(55, 6) controlPoint:CGPointMake(65, 5)];
@@ -225,7 +227,6 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
             [[UIColor colorWithRed:1.0 green:0.80 blue:0.20 alpha:1.0] setStroke];
             [hornFront stroke];
 
-            // Little cute goatee (râu dê)
             UIBezierPath *beard = [UIBezierPath bezierPath];
             [beard moveToPoint:CGPointMake(76, 40)];
             [beard addLineToPoint:CGPointMake(80, 48)];
@@ -234,7 +235,6 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
             [[UIColor whiteColor] setFill];
             [beard fill];
 
-            // Sparkling eye + rosy cheek + happy smile
             [[UIColor colorWithRed:0.12 green:0.12 blue:0.15 alpha:1.0] setFill];
             [[UIBezierPath bezierPathWithOvalInRect:CGRectMake(72, 24, 5, 5)] fill];
             [[UIColor whiteColor] setFill];
@@ -278,12 +278,13 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
 
 @end
 
-#pragma mark - Font Engine (Presets + Online URL)
+#pragma mark - Font Engine (System-Wide + Presets + Online URL)
 
 @interface TetFontManager : NSObject
 + (void)loadSavedCustomFont;
 + (void)downloadAndRegisterFontFromURL:(NSString *)urlStr completion:(void(^)(BOOL ok, NSString *msg))completion;
 + (NSString *)activeFontNameForBold:(BOOL)isBold;
++ (BOOL)isSafeTextFontName:(NSString *)name;
 @end
 
 @implementation TetFontManager
@@ -341,7 +342,7 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
                 [[TetConfig prefs] setObject:urlStr forKey:@"customFontURL"];
                 [[TetConfig prefs] setObject:fontName forKey:@"customFontName"];
                 [[TetConfig prefs] setInteger:4 forKey:@"fontPreset"];
-                if (completion) completion(YES, [NSString stringWithFormat:@"Đã nạp font: %@", fontName]);
+                if (completion) completion(YES, [NSString stringWithFormat:@"Đã nạp font: %@. Đóng hẳn app mở lại để áp dụng toàn bộ.", fontName]);
             } else {
                 if (completion) completion(NO, @"File tải về không phải định dạng .ttf/.otf hợp lệ.");
             }
@@ -352,9 +353,9 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
 + (NSString *)activeFontNameForBold:(BOOL)isBold {
     NSInteger preset = [TetConfig fontPreset];
     switch (preset) {
-        case 1: return isBold ? @"AvenirNext-DemiBold" : @"AvenirNext-Regular";       // Kiểu Android hiện đại (giống Product Sans / Roboto sạch)
-        case 2: return isBold ? @"HelveticaNeue-Medium" : @"HelveticaNeue-Light";     // Kiểu Jailbreak mảnh gọn
-        case 3: return isBold ? @"ChalkboardSE-Bold" : @"ChalkboardSE-Regular";       // Kiểu dễ thương / bo tròn
+        case 1: return isBold ? @"AvenirNext-DemiBold" : @"AvenirNext-Regular";
+        case 2: return isBold ? @"HelveticaNeue-Medium" : @"HelveticaNeue-Light";
+        case 3: return isBold ? @"ChalkboardSE-Bold" : @"ChalkboardSE-Regular";
         case 4: {
             NSString *custom = [TetConfig customFontName];
             return custom.length > 0 ? custom : nil;
@@ -363,9 +364,19 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
     }
 }
 
++ (BOOL)isSafeTextFontName:(NSString *)name {
+    if (!name || name.length == 0) return YES;
+    NSString *low = name.lowercaseString;
+    if ([low containsString:@"icon"] || [low containsString:@"glyph"] || [low containsString:@"emoji"] ||
+        [low containsString:@"symbol"] || [low containsString:@"awesome"] || [low containsString:@"dingbat"]) {
+        return NO;
+    }
+    return YES;
+}
+
 @end
 
-#pragma mark - Main Mod Controller (Overlays, Goat Animation, Liquid Glass, Intro Video)
+#pragma mark - Main Mod Controller
 
 @interface TetModManager : NSObject
 + (instancetype)shared;
@@ -376,18 +387,17 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
 - (void)openSettingsMenu;
 @end
 
-@interface TetSettingsViewController : UITableViewController
+@interface TetSettingsViewController : UITableViewController <PHPickerViewControllerDelegate>
 @end
 
 @implementation TetModManager {
     UIView *_petalContainer;
     CAEmitterLayer *_petalEmitter;
-    UIView *_customHeaderHost;
-    UILabel *_customHeaderLabel;
     NSTimeInterval _lastGoatTime;
     BOOL _hasPlayedIntro;
     UIWindow *_introWindow;
     AVPlayer *_introPlayer;
+    NSTimer *_syncTimer;
 }
 
 + (instancetype)shared {
@@ -412,24 +422,34 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
     return [UIApplication sharedApplication].windows.firstObject;
 }
 
+- (void)startPeriodicSync {
+    if (_syncTimer) return;
+    _syncTimer = [NSTimer scheduledTimerWithTimeInterval:1.5 repeats:YES block:^(NSTimer * _Nonnull timer) {
+        UIWindow *win = [self activeKeyWindow];
+        if (!win) return;
+        [self attachCustomLogoToFacebookHeaderInWindow:win];
+        [self applyLiquidGlassAndTabLayoutInView:win];
+    }];
+}
+
 - (void)refreshAllThemes {
     dispatch_async(dispatch_get_main_queue(), ^{
         UIWindow *win = [self activeKeyWindow];
         if (!win) return;
 
-        // 1. Accent Color (Đỏ Tết cổ truyền)
-        win.tintColor = [TetConfig tetRedColor];
+        win.tintColor = [TetConfig enableFullRedTheme] ? [UIColor colorWithRed:1.0 green:0.86 blue:0.45 alpha:1.0] : [TetConfig tetRedColor];
+        if ([TetConfig enableFullRedTheme]) {
+            win.backgroundColor = [TetConfig tetBgColor];
+        }
 
-        // 2. Cánh hoa đào rơi nhẹ ở khu vực phía trên
         [self setupAmbientPetalsInWindow:win];
-
-        // 3. Đổi chữ Facebook + Nhấn giữ để mở Menu
-        [self setupCustomTopLogoAndMenuTriggerInWindow:win];
-
-        // 4. Liquid Glass cho thanh Taskbar dưới + Ẩn/Căn giữa icon
+        [self attachCustomLogoToFacebookHeaderInWindow:win];
         [self applyLiquidGlassAndTabLayoutInView:win];
+        if ([TetConfig enableFullRedTheme]) {
+            [self recolorWhiteSurfacesInView:win];
+        }
+        [self startPeriodicSync];
 
-        // 5. Fallback: Chạm 3 ngón 2 lần để mở Menu (phòng trường hợp Facebook ẩn header ở màn phụ)
         BOOL hasBackupGesture = NO;
         for (UIGestureRecognizer *gr in win.gestureRecognizers) {
             if ([gr.name isEqualToString:@"TetBackupMenuGesture"]) { hasBackupGesture = YES; break; }
@@ -454,7 +474,7 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
     }
     if (!_petalContainer || _petalContainer.superview != win) {
         [_petalContainer removeFromSuperview];
-        _petalContainer = [[UIView alloc] initWithFrame:CGRectMake(0, 0, win.bounds.size.width, 150)];
+        _petalContainer = [[UIView alloc] initWithFrame:CGRectMake(0, 0, win.bounds.size.width, 130)];
         _petalContainer.userInteractionEnabled = NO;
         _petalContainer.clipsToBounds = YES;
         _petalContainer.layer.zPosition = 999;
@@ -466,25 +486,141 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
 
         CAEmitterCell *petal = [CAEmitterCell emitterCell];
         petal.contents = (id)[TetArtwork peachPetalImage].CGImage;
-        petal.birthRate = 3.2;
-        petal.lifetime = 4.5;
-        petal.velocity = 32;
-        petal.velocityRange = 18;
+        petal.birthRate = 2.8;
+        petal.lifetime = 4.2;
+        petal.velocity = 30;
+        petal.velocityRange = 16;
         petal.yAcceleration = 14;
         petal.xAcceleration = 8;
         petal.emissionLongitude = M_PI;
         petal.emissionRange = 0.6;
         petal.spin = 1.2;
         petal.spinRange = 2.0;
-        petal.scale = 0.55;
-        petal.scaleRange = 0.25;
-        petal.alphaSpeed = -0.15;
+        petal.scale = 0.5;
+        petal.scaleRange = 0.22;
+        petal.alphaSpeed = -0.18;
 
         _petalEmitter.emitterCells = @[petal];
         [_petalContainer.layer addSublayer:_petalEmitter];
         [win addSubview:_petalContainer];
     }
     [win bringSubviewToFront:_petalContainer];
+}
+
+#pragma mark - Attach Custom Title Directly to Facebook's Header (No Overlap, Scrolls Naturally)
+
+- (void)attachCustomLogoToFacebookHeaderInWindow:(UIWindow *)win {
+    NSString *title = [TetConfig customTitle];
+    UIColor *titleColor = [TetConfig enableFullRedTheme]
+        ? [UIColor colorWithRed:1.0 green:0.88 blue:0.45 alpha:1.0] // Vàng kim nổi bật trên nền đỏ Tết
+        : [TetConfig tetRedColor];
+
+    [self scanAndReplaceFacebookWordmarkInView:win rootWindow:win title:title color:titleColor];
+}
+
+- (void)scanAndReplaceFacebookWordmarkInView:(UIView *)view rootWindow:(UIWindow *)win title:(NSString *)title color:(UIColor *)color {
+    if (view == _petalContainer || view.tag == 202799 || view.hidden || view.alpha < 0.05) return;
+
+    // Nếu đã gắn label thay thế trước đó, chỉ cập nhật text & màu
+    UILabel *existingCustom = [view viewWithTag:202799];
+    if ([existingCustom isKindOfClass:[UILabel class]]) {
+        existingCustom.text = title;
+        existingCustom.textColor = color;
+        return;
+    }
+
+    CGRect frameInWin = [view convertRect:view.bounds toView:win];
+    CGFloat topLimit = win.safeAreaInsets.top + 68.0;
+
+    // Chỉ bắt đúng vùng logo Facebook gốc: nằm bên phải nút 3 gạch (x >= 38) và trong vùng thanh tiêu đề trên cùng
+    BOOL inLogoZone = (frameInWin.origin.y >= win.safeAreaInsets.top - 4.0) &&
+                      (frameInWin.origin.y <= topLimit) &&
+                      (frameInWin.origin.x >= 36.0 && frameInWin.origin.x <= 120.0) &&
+                      (frameInWin.size.width >= 75.0 && frameInWin.size.width <= 175.0) &&
+                      (frameInWin.size.height >= 16.0 && frameInWin.size.height <= 46.0);
+
+    BOOL isWordmark = NO;
+    if (inLogoZone) {
+        if ([view isKindOfClass:[UIImageView class]]) {
+            isWordmark = YES;
+        } else if ([view isKindOfClass:[UILabel class]]) {
+            NSString *t = ((UILabel *)view).text.lowercaseString;
+            if ([t isEqualToString:@"facebook"]) isWordmark = YES;
+        } else if ([view.accessibilityLabel.lowercaseString isEqualToString:@"facebook"] ||
+                   [view.accessibilityIdentifier.lowercaseString containsString:@"logo"]) {
+            isWordmark = YES;
+        }
+    }
+
+    if (isWordmark && view.superview) {
+        // Ẩn logo gốc nhưng giữ nguyên vị trí trong thanh header của Facebook
+        if ([view isKindOfClass:[UIImageView class]]) {
+            ((UIImageView *)view).image = nil;
+        } else if ([view isKindOfClass:[UILabel class]]) {
+            ((UILabel *)view).textColor = [UIColor clearColor];
+        } else {
+            view.alpha = 0.01;
+        }
+
+        // Gắn chữ custom trực tiếp vào superview của logo -> tự cuộn và tự ẩn khi mở trang con, KHÔNG đè nút 3 gạch!
+        UIView *container = view.superview;
+        UILabel *customLbl = [[UILabel alloc] initWithFrame:CGRectMake(MAX(view.frame.origin.x, 48.0), view.frame.origin.y - 2, 165, MAX(view.frame.size.height + 4, 32))];
+        customLbl.tag = 202799;
+        customLbl.text = title;
+        customLbl.textColor = color;
+        customLbl.font = [UIFont boldSystemFontOfSize:24];
+        customLbl.adjustsFontSizeToFitWidth = YES;
+        customLbl.minimumScaleFactor = 0.65;
+        customLbl.userInteractionEnabled = YES;
+
+        UILongPressGestureRecognizer *lp = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(handleLogoLongPress:)];
+        lp.minimumPressDuration = 0.55;
+        [customLbl addGestureRecognizer:lp];
+
+        [container addSubview:customLbl];
+        return;
+    }
+
+    for (UIView *sub in view.subviews) {
+        [self scanAndReplaceFacebookWordmarkInView:sub rootWindow:win title:title color:color];
+    }
+}
+
+- (void)handleLogoLongPress:(UILongPressGestureRecognizer *)gr {
+    if (gr.state == UIGestureRecognizerStateBegan) {
+        UIImpactFeedbackGenerator *haptic = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium];
+        [haptic impactOccurred];
+        [self openSettingsMenu];
+    }
+}
+
+#pragma mark - Full Red Tet Surface Recoloring
+
+- (void)recolorWhiteSurfacesInView:(UIView *)view {
+    if (!view || view == _petalContainer || view.tag == 202701 || view.tag == 202799) return;
+    if ([view isKindOfClass:[UIImageView class]]) return;
+
+    UIColor *bg = view.backgroundColor;
+    if (bg) {
+        CGFloat r = 0, g = 0, b = 0, a = 0;
+        if ([bg getRed:&r green:&g blue:&b alpha:&a]) {
+            if (a > 0.85 && r > 0.90 && g > 0.90 && b > 0.90) {
+                view.backgroundColor = [TetConfig tetBgColor];
+            }
+        }
+    }
+    if ([view isKindOfClass:[UILabel class]]) {
+        UILabel *lbl = (UILabel *)view;
+        CGFloat r = 0, g = 0, b = 0, a = 0;
+        if (lbl.textColor && [lbl.textColor getRed:&r green:&g blue:&b alpha:&a]) {
+            if (r < 0.25 && g < 0.25 && b < 0.25 && a > 0.5) {
+                lbl.textColor = [UIColor colorWithRed:1.0 green:0.96 blue:0.92 alpha:1.0];
+            }
+        }
+    }
+    for (UIView *sub in view.subviews) {
+        [self recolorWhiteSurfacesInView:sub];
+    }
 }
 
 #pragma mark - Cute Đinh Mùi 2027 Goat Pull-to-Refresh Animation
@@ -502,7 +638,6 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
         CGFloat topY = win.safeAreaInsets.top + 8;
         CGFloat screenW = win.bounds.size.width;
 
-        // Cơn gió hoa đào thổi ngang cùng con dê
         CAEmitterLayer *windBurst = [CAEmitterLayer layer];
         windBurst.emitterPosition = CGPointMake(-10, topY + 26);
         windBurst.emitterSize = CGSizeMake(10, 50);
@@ -524,25 +659,22 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
         windBurst.emitterCells = @[gust];
         [win.layer addSublayer:windBurst];
 
-        // Con dê Đinh Mùi hoạt hình chạy nhảy qua
         UIImageView *goat = [[UIImageView alloc] initWithImage:[TetArtwork cuteDinhMuiGoatImage]];
         goat.frame = CGRectMake(-100, topY, 84, 66);
         goat.userInteractionEnabled = NO;
         goat.layer.zPosition = 1001;
-        goat.layer.shadowColor = [TetConfig tetRedColor].CGColor;
-        goat.layer.shadowOpacity = 0.45;
+        goat.layer.shadowColor = [UIColor blackColor].CGColor;
+        goat.layer.shadowOpacity = 0.35;
         goat.layer.shadowRadius = 6;
         goat.layer.shadowOffset = CGSizeMake(0, 3);
         [win addSubview:goat];
 
-        // Chuyển động chạy từ trái sang phải
         CABasicAnimation *runX = [CABasicAnimation animationWithKeyPath:@"position.x"];
         runX.fromValue = @(-60);
         runX.toValue = @(screenW + 70);
         runX.duration = 2.1;
         runX.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
 
-        // Nhịp nhảy tưng tưng dễ thương
         CAKeyframeAnimation *hopY = [CAKeyframeAnimation animationWithKeyPath:@"position.y"];
         CGFloat baseY = topY + 33;
         hopY.values = @[@(baseY), @(baseY - 12), @(baseY), @(baseY - 14), @(baseY), @(baseY - 11), @(baseY)];
@@ -561,72 +693,6 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
     });
 }
 
-#pragma mark - Top-Left Facebook Title Override & Long-Press Menu
-
-- (void)setupCustomTopLogoAndMenuTriggerInWindow:(UIWindow *)win {
-    CGFloat topY = win.safeAreaInsets.top + 4;
-    NSString *title = [TetConfig customTitle];
-
-    // Tìm và thay chữ trên label/logo Facebook gốc nếu có ở vùng trên-trái
-    [self patchFacebookLogoRecursivelyInView:win rootWindow:win title:title];
-
-    // Lớp phủ nhỏ gọn đặt đúng vị trí chữ Facebook góc trên-trái để đảm bảo nhấn giữ luôn nhạy
-    if (!_customHeaderHost || _customHeaderHost.superview != win) {
-        [_customHeaderHost removeFromSuperview];
-        _customHeaderHost = [[UIView alloc] initWithFrame:CGRectMake(14, topY, 175, 38)];
-        _customHeaderHost.layer.zPosition = 998;
-        _customHeaderHost.backgroundColor = [UIColor clearColor];
-
-        _customHeaderLabel = [[UILabel alloc] initWithFrame:_customHeaderHost.bounds];
-        _customHeaderLabel.font = [UIFont boldSystemFontOfSize:24];
-        _customHeaderLabel.adjustsFontSizeToFitWidth = YES;
-        _customHeaderLabel.minimumScaleFactor = 0.6;
-        [_customHeaderHost addSubview:_customHeaderLabel];
-
-        UILongPressGestureRecognizer *lp = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(handleLogoLongPress:)];
-        lp.minimumPressDuration = 0.55;
-        [_customHeaderHost addGestureRecognizer:lp];
-
-        [win addSubview:_customHeaderHost];
-    }
-
-    _customHeaderHost.frame = CGRectMake(14, topY, 175, 38);
-    _customHeaderLabel.text = title;
-    _customHeaderLabel.textColor = [TetConfig tetRedColor];
-    [win bringSubviewToFront:_customHeaderHost];
-}
-
-- (void)patchFacebookLogoRecursivelyInView:(UIView *)view rootWindow:(UIWindow *)win title:(NSString *)title {
-    if (view == _customHeaderHost || view == _petalContainer) return;
-    CGRect frameInWin = [view convertRect:view.bounds toView:win];
-    if (frameInWin.origin.y < win.safeAreaInsets.top + 60 && frameInWin.origin.x < 180) {
-        if ([view isKindOfClass:[UILabel class]]) {
-            UILabel *lbl = (UILabel *)view;
-            if (lbl.text && [[lbl.text lowercaseString] isEqualToString:@"facebook"]) {
-                lbl.text = title;
-                lbl.textColor = [TetConfig tetRedColor];
-                lbl.alpha = 0.01; // Ẩn chữ gốc để không bị đè 2 lớp
-            }
-        } else if ([view isKindOfClass:[UIImageView class]] &&
-                   frameInWin.size.width >= 85 && frameInWin.size.width <= 170 &&
-                   frameInWin.size.height >= 18 && frameInWin.size.height <= 46) {
-            // Ẩn ảnh wordmark "facebook" gốc của Meta
-            view.alpha = 0.01;
-        }
-    }
-    for (UIView *sub in view.subviews) {
-        [self patchFacebookLogoRecursivelyInView:sub rootWindow:win title:title];
-    }
-}
-
-- (void)handleLogoLongPress:(UILongPressGestureRecognizer *)gr {
-    if (gr.state == UIGestureRecognizerStateBegan) {
-        UIImpactFeedbackGenerator *haptic = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium];
-        [haptic impactOccurred];
-        [self openSettingsMenu];
-    }
-}
-
 #pragma mark - Liquid Glass Bottom Taskbar & Hide/Center Icons
 
 - (void)applyLiquidGlassAndTabLayoutInView:(UIView *)root {
@@ -642,35 +708,30 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
     UIColor *tint = [[TetConfig glassTintColor] colorWithAlphaComponent:[TetConfig glassAlpha]];
 
     for (UIView *bar in tabBarCandidates) {
-        // 1. Gắn lớp hiệu ứng Liquid Glass (kính mờ + viền sáng phản chiếu + màu tùy chỉnh)
         UIView *glassTag = [bar viewWithTag:202701];
         if (!glassTag) {
-            UIBlurEffect *blur = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
+            UIBlurEffect *blur = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialDark];
             UIVisualEffectView *blurView = [[UIVisualEffectView alloc] initWithEffect:blur];
             blurView.tag = 202701;
             blurView.userInteractionEnabled = NO;
             blurView.layer.cornerRadius = 22.0;
             blurView.layer.masksToBounds = YES;
-            blurView.layer.borderWidth = 1.1;
-            blurView.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.42].CGColor;
+            blurView.layer.borderWidth = 1.2;
+            blurView.layer.borderColor = [UIColor colorWithRed:1.0 green:0.85 blue:0.45 alpha:0.55].CGColor;
             [bar insertSubview:blurView atIndex:0];
             glassTag = blurView;
         }
-        glassTag.frame = CGRectInset(bar.bounds, 8, 2);
+        glassTag.frame = CGRectInset(bar.bounds, 6, 2);
         glassTag.backgroundColor = tint;
         bar.backgroundColor = [UIColor clearColor];
-        bar.tintColor = [TetConfig tetRedColor];
+        bar.tintColor = [UIColor colorWithRed:1.0 green:0.90 blue:0.55 alpha:1.0];
 
-        // 2. Ẩn icon theo thiết lập và tự căn chỉnh cân đối ở giữa
         NSMutableArray<UIView *> *buttons = [NSMutableArray array];
         for (UIView *sub in bar.subviews) {
             if (sub.tag == 202701) continue;
-            NSString *cls = NSStringFromClass([sub class]);
-            BOOL isTabBtn = [cls containsString:@"TabBarButton"] ||
-                            [cls containsString:@"TabBarItem"] ||
-                            [sub isKindOfClass:[UIControl class]] ||
-                            (sub.bounds.size.width >= 36 && sub.bounds.size.width <= screenW / 3.0 && sub.bounds.size.height >= 30);
-            if (isTabBtn) [buttons addObject:sub];
+            if (sub.bounds.size.width >= 36 && sub.bounds.size.width <= screenW / 2.5 && sub.bounds.size.height >= 28) {
+                [buttons addObject:sub];
+            }
         }
 
         if (buttons.count >= 3 && buttons.count <= 7) {
@@ -688,12 +749,12 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
             }
 
             if (visible.count > 0) {
-                CGFloat usableW = bar.bounds.size.width - 24.0;
+                CGFloat usableW = bar.bounds.size.width - 20.0;
                 CGFloat slotW = usableW / (CGFloat)visible.count;
                 for (NSUInteger idx = 0; idx < visible.count; idx++) {
                     UIView *v = visible[idx];
                     CGRect f = v.frame;
-                    f.origin.x = 12.0 + (idx * slotW) + (slotW - f.size.width) / 2.0;
+                    f.origin.x = 10.0 + (idx * slotW) + (slotW - f.size.width) / 2.0;
                     v.frame = f;
                 }
             }
@@ -702,40 +763,47 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
 }
 
 - (void)collectTabBarsInView:(UIView *)view window:(UIWindow *)win screenH:(CGFloat)h screenW:(CGFloat)w out:(NSMutableArray *)outArr {
-    NSString *cls = NSStringFromClass([view class]);
+    if (view.hidden || view.alpha < 0.05) return;
     CGRect f = [view convertRect:view.bounds toView:win];
-    BOOL nearBottom = (f.origin.y >= h - 115.0) && (f.size.width >= w * 0.85) && (f.size.height >= 44.0 && f.size.height <= 105.0);
-    if ([view isKindOfClass:[UITabBar class]] || (nearBottom && ([cls containsString:@"TabBar"] || [cls containsString:@"NavigationBar"]))) {
-        [outArr addObject:view];
-        return;
+    BOOL nearBottom = (f.origin.y >= h - 115.0) && (f.size.width >= w * 0.90) && (f.size.height >= 44.0 && f.size.height <= 105.0);
+    if (nearBottom) {
+        NSInteger itemCount = 0;
+        for (UIView *s in view.subviews) {
+            if (s.tag != 202701 && s.bounds.size.width >= 36 && s.bounds.size.width <= w / 2.5 && s.bounds.size.height >= 28) {
+                itemCount++;
+            }
+        }
+        if ([view isKindOfClass:[UITabBar class]] || itemCount >= 4) {
+            [outArr addObject:view];
+            return;
+        }
     }
     for (UIView *sub in view.subviews) {
         [self collectTabBarsInView:sub window:win screenH:h screenW:w out:outArr];
     }
 }
 
-#pragma mark - Custom Intro Video Splash
+#pragma mark - Custom Intro Video Splash (Local Photos Library or URL)
 
 - (void)playIntroVideoIfNeeded {
     if (_hasPlayedIntro || ![TetConfig enableIntroVideo]) return;
-    NSString *urlStr = [TetConfig introVideoURL];
-    if (urlStr.length == 0) return;
-    _hasPlayedIntro = YES;
 
-    NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
-    NSString *localPath = [docs stringByAppendingPathComponent:@"TetIntroVideo.mp4"];
+    NSString *localPath = [TetConfig localIntroVideoPath];
     NSURL *videoURL = nil;
 
     if ([[NSFileManager defaultManager] fileExistsAtPath:localPath]) {
         videoURL = [NSURL fileURLWithPath:localPath];
-    } else if ([urlStr hasPrefix:@"http"]) {
-        videoURL = [NSURL URLWithString:urlStr];
-        // Tải ngầm lưu cục bộ cho các lần mở sau phát tức thì
-        [[[NSURLSession sharedSession] dataTaskWithURL:videoURL completionHandler:^(NSData *data, NSURLResponse *r, NSError *e) {
-            if (!e && data.length > 1000) [data writeToFile:localPath atomically:YES];
-        }] resume];
+    } else {
+        NSString *urlStr = [TetConfig introVideoURL];
+        if ([urlStr hasPrefix:@"http"]) {
+            videoURL = [NSURL URLWithString:urlStr];
+            [[[NSURLSession sharedSession] dataTaskWithURL:videoURL completionHandler:^(NSData *data, NSURLResponse *r, NSError *e) {
+                if (!e && data.length > 1000) [data writeToFile:localPath atomically:YES];
+            }] resume];
+        }
     }
     if (!videoURL) return;
+    _hasPlayedIntro = YES;
 
     dispatch_async(dispatch_get_main_queue(), ^{
         UIWindow *baseWin = [self activeKeyWindow];
@@ -758,7 +826,6 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
         layer.videoGravity = AVLayerVideoGravityResizeAspectFill;
         [vc.view.layer addSublayer:layer];
 
-        // Chạm để bỏ qua sớm nếu muốn
         UITapGestureRecognizer *skipTap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(dismissIntroVideo)];
         [vc.view addGestureRecognizer:skipTap];
 
@@ -792,7 +859,7 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
         UIWindow *win = [self activeKeyWindow];
         UIViewController *top = win.rootViewController;
         while (top.presentedViewController) top = top.presentedViewController;
-        if (!top || [top isKindOfClass:[UINavigationController class]] && [((UINavigationController *)top).topViewController isKindOfClass:[TetSettingsViewController class]]) {
+        if (!top || ([top isKindOfClass:[UINavigationController class]] && [((UINavigationController *)top).topViewController isKindOfClass:[TetSettingsViewController class]])) {
             return;
         }
         TetSettingsViewController *settings = [[TetSettingsViewController alloc] initWithStyle:UITableViewStyleInsetGrouped];
@@ -827,24 +894,24 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
     switch (section) {
-        case 0: return @"1. Giao diện Tết & Liquid Glass";
+        case 0: return @"1. Nền Đỏ Tết & Liquid Glass Taskbar";
         case 1: return @"2. Tiêu đề & Hiệu ứng Đinh Mùi 2027";
         case 2: return @"3. Ẩn & Căn giữa Icon Thanh Taskbar";
-        case 3: return @"4. Font chữ (Kiểu Android / Link Online)";
+        case 3: return @"4. Font chữ toàn ứng dụng (Đóng app mở lại)";
         case 4: return @"5. Tích xanh cá nhân (Local Troll)";
-        case 5: return @"6. Video mở đầu ứng dụng";
+        case 5: return @"6. Video mở đầu từ Thư viện Ảnh";
         default: return nil;
     }
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
     switch (section) {
-        case 0: return 4;
+        case 0: return 5;
         case 1: return 4;
-        case 2: return 6;
+        case 2: return 5;
         case 3: return 2;
         case 4: return 2;
-        case 5: return 3;
+        case 5: return 4;
         default: return 0;
     }
 }
@@ -855,19 +922,22 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
 
     if (indexPath.section == 0) {
         if (indexPath.row == 0) {
-            cell.textLabel.text = @"Màu đỏ nhấn (Hex)";
+            cell.textLabel.text = @"Bật Nền Đỏ Tết toàn ứng dụng";
+            cell.accessoryView = [self makeSwitchWithKey:@"enableFullRedTheme"];
+        } else if (indexPath.row == 1) {
+            cell.textLabel.text = @"Màu nền Đỏ Tết (Hex)";
+            cell.detailTextLabel.text = [[TetConfig prefs] stringForKey:@"tetBgHex"];
+            cell.detailTextLabel.textColor = [TetConfig tetBgColor];
+        } else if (indexPath.row == 2) {
+            cell.textLabel.text = @"Màu đỏ nhấn / tiêu đề (Hex)";
             cell.detailTextLabel.text = [[TetConfig prefs] stringForKey:@"tetRedHex"];
             cell.detailTextLabel.textColor = [TetConfig tetRedColor];
-        } else if (indexPath.row == 1) {
-            cell.textLabel.text = @"Màu hồng hoa đào (Hex)";
-            cell.detailTextLabel.text = [[TetConfig prefs] stringForKey:@"peachPinkHex"];
-            cell.detailTextLabel.textColor = [TetConfig peachPinkColor];
-        } else if (indexPath.row == 2) {
+        } else if (indexPath.row == 3) {
             cell.textLabel.text = @"Màu Liquid Glass Taskbar";
             cell.detailTextLabel.text = [[TetConfig prefs] stringForKey:@"glassTintHex"];
         } else {
             cell.textLabel.text = [NSString stringWithFormat:@"Độ đậm Liquid Glass (%.0f%%)", [TetConfig glassAlpha] * 100];
-            cell.detailTextLabel.text = @"Chạm để chỉnh";
+            cell.detailTextLabel.text = @"Chạm chỉnh";
         }
     } else if (indexPath.section == 1) {
         if (indexPath.row == 0) {
@@ -884,7 +954,7 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
             cell.textLabel.textColor = [TetConfig tetRedColor];
         }
     } else if (indexPath.section == 2) {
-        NSArray *names = @[@"Icon 1 (Trang chủ)", @"Icon 2 (Video/Reels)", @"Icon 3 (Bạn bè)", @"Icon 4 (Marketplace)", @"Icon 5 (Thông báo)", @"Icon 6 (Menu)"];
+        NSArray *names = @[@"Icon 1 (Home)", @"Icon 2 (Reels)", @"Icon 3 (Friends)", @"Icon 4 (Notifications)", @"Icon 5 (Profile)"];
         cell.textLabel.text = [NSString stringWithFormat:@"Hiển thị %@", names[indexPath.row]];
         UISwitch *sw = [[UISwitch alloc] init];
         sw.tag = 500 + indexPath.row;
@@ -893,7 +963,7 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
         cell.accessoryView = sw;
     } else if (indexPath.section == 3) {
         if (indexPath.row == 0) {
-            NSArray *presets = @[@"Mặc định Facebook", @"Avenir Next (Android Clean)", @"Helvetica Light (JB)", @"Chalkboard (Bo tròn)", @"Font tải từ URL"];
+            NSArray *presets = @[@"Mặc định Facebook", @"Avenir Next (Android)", @"Helvetica Light (JB)", @"Chalkboard (Bo tròn)", @"Font tải từ URL"];
             NSInteger idx = [TetConfig fontPreset];
             cell.textLabel.text = @"Kiểu Font chữ";
             cell.detailTextLabel.text = (idx >= 0 && idx < presets.count) ? presets[idx] : @"Mặc định";
@@ -914,8 +984,13 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
             cell.textLabel.text = @"Bật Video mở đầu";
             cell.accessoryView = [self makeSwitchWithKey:@"enableIntroVideo"];
         } else if (indexPath.row == 1) {
-            cell.textLabel.text = @"Link Video (.mp4 trực tiếp)";
-            cell.detailTextLabel.text = [TetConfig introVideoURL].length > 0 ? @"Đã cài" : @"Nhập URL";
+            BOOL hasLocal = [[NSFileManager defaultManager] fileExistsAtPath:[TetConfig localIntroVideoPath]];
+            cell.textLabel.text = @"Chọn Video từ Thư viện Ảnh máy";
+            cell.detailTextLabel.text = hasLocal ? @"Đã chọn ✓" : @"Mở Thư viện";
+            cell.textLabel.textColor = [TetConfig tetRedColor];
+        } else if (indexPath.row == 2) {
+            cell.textLabel.text = @"Hoặc nhập link .mp4 trực tiếp";
+            cell.detailTextLabel.text = [TetConfig introVideoURL].length > 0 ? @"Đã nhập" : @"Tùy chọn";
         } else {
             cell.textLabel.text = @"Thời lượng phát Video";
             cell.detailTextLabel.text = [NSString stringWithFormat:@"%.1f giây", [TetConfig introVideoDuration]];
@@ -964,31 +1039,68 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
     [self presentViewController:ac animated:YES completion:nil];
 }
 
+- (void)openVideoLibraryPicker {
+    PHPickerConfiguration *config = [[PHPickerConfiguration alloc] init];
+    config.selectionLimit = 1;
+    config.filter = [PHPickerFilter videosFilter];
+    PHPickerViewController *picker = [[PHPickerViewController alloc] initWithConfiguration:config];
+    picker.delegate = self;
+    [self presentViewController:picker animated:YES completion:nil];
+}
+
+- (void)picker:(PHPickerViewController *)picker didFinishPicking:(NSArray<PHPickerResult *> *)results {
+    [picker dismissViewControllerAnimated:YES completion:nil];
+    PHPickerResult *first = results.firstObject;
+    if (!first) return;
+
+    NSItemProvider *provider = first.itemProvider;
+    if ([provider hasItemConformingToTypeIdentifier:UTTypeMovie.identifier]) {
+        [provider loadFileRepresentationForTypeIdentifier:UTTypeMovie.identifier completionHandler:^(NSURL * _Nullable url, NSError * _Nullable error) {
+            if (!url || error) return;
+            NSString *dest = [TetConfig localIntroVideoPath];
+            [[NSFileManager defaultManager] removeItemAtPath:dest error:nil];
+            NSError *copyErr = nil;
+            [[NSFileManager defaultManager] copyItemAtURL:url toURL:[NSURL fileURLWithPath:dest] error:&copyErr];
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (!copyErr) {
+                    [[TetConfig prefs] setBool:YES forKey:@"enableIntroVideo"];
+                    [self.tableView reloadData];
+                    UIAlertController *ok = [UIAlertController alertControllerWithTitle:@"Thành công"
+                                                                                message:@"Đã nhập video mở đầu từ thư viện máy! Đóng hẳn Facebook mở lại để xem."
+                                                                         preferredStyle:UIAlertControllerStyleAlert];
+                    [ok addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+                    [self presentViewController:ok animated:YES completion:nil];
+                }
+            });
+        }];
+    }
+}
+
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
 
     if (indexPath.section == 0) {
-        if (indexPath.row == 0) {
+        if (indexPath.row == 1) {
+            [self promptText:@"Màu nền Đỏ Tết (Hex)" current:[[TetConfig prefs] stringForKey:@"tetBgHex"] placeholder:@"#9E151B" onSave:^(NSString *v) {
+                [[TetConfig prefs] setObject:v forKey:@"tetBgHex"];
+            }];
+        } else if (indexPath.row == 2) {
             [self promptText:@"Màu đỏ nhấn (Hex)" current:[[TetConfig prefs] stringForKey:@"tetRedHex"] placeholder:@"#D32F2F" onSave:^(NSString *v) {
                 [[TetConfig prefs] setObject:v forKey:@"tetRedHex"];
             }];
-        } else if (indexPath.row == 1) {
-            [self promptText:@"Màu hoa đào (Hex)" current:[[TetConfig prefs] stringForKey:@"peachPinkHex"] placeholder:@"#F48FB1" onSave:^(NSString *v) {
-                [[TetConfig prefs] setObject:v forKey:@"peachPinkHex"];
-            }];
-        } else if (indexPath.row == 2) {
-            [self promptText:@"Màu Liquid Glass (Hex)" current:[[TetConfig prefs] stringForKey:@"glassTintHex"] placeholder:@"#FFCDD2" onSave:^(NSString *v) {
+        } else if (indexPath.row == 3) {
+            [self promptText:@"Màu Liquid Glass (Hex)" current:[[TetConfig prefs] stringForKey:@"glassTintHex"] placeholder:@"#B71C1C" onSave:^(NSString *v) {
                 [[TetConfig prefs] setObject:v forKey:@"glassTintHex"];
             }];
-        } else if (indexPath.row == 3) {
-            [self promptText:@"Độ mờ Liquid Glass (0.1 - 0.9)" current:[NSString stringWithFormat:@"%.2f", [TetConfig glassAlpha]] placeholder:@"0.38" onSave:^(NSString *v) {
+        } else if (indexPath.row == 4) {
+            [self promptText:@"Độ mờ Liquid Glass (0.1 - 0.9)" current:[NSString stringWithFormat:@"%.2f", [TetConfig glassAlpha]] placeholder:@"0.55" onSave:^(NSString *v) {
                 CGFloat f = MAX(0.05, MIN(0.95, [v floatValue]));
                 [[TetConfig prefs] setFloat:f forKey:@"glassAlpha"];
             }];
         }
     } else if (indexPath.section == 1) {
         if (indexPath.row == 0) {
-            [self promptText:@"Tên hiển thị thay chữ Facebook" current:[TetConfig customTitle] placeholder:@"Tết Đinh Mùi" onSave:^(NSString *v) {
+            [self promptText:@"Tên hiển thị thay chữ Facebook" current:[TetConfig customTitle] placeholder:@"BaViet" onSave:^(NSString *v) {
                 [[TetConfig prefs] setObject:(v.length ? v : @"facebook") forKey:@"customTitle"];
             }];
         } else if (indexPath.row == 3) {
@@ -998,7 +1110,7 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
         }
     } else if (indexPath.section == 3) {
         if (indexPath.row == 0) {
-            UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"Chọn Font (Mở lại app để áp toàn bộ)" message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+            UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"Chọn Font (Đóng hẳn app mở lại để áp toàn bộ)" message:nil preferredStyle:UIAlertControllerStyleActionSheet];
             NSArray *names = @[@"Mặc định Facebook", @"Avenir Next (Kiểu Android)", @"Helvetica Light (Kiểu JB)", @"Chalkboard (Bo tròn)"];
             for (NSInteger i = 0; i < names.count; i++) {
                 [sheet addAction:[UIAlertAction actionWithTitle:names[i] style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
@@ -1019,17 +1131,18 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
             }];
         }
     } else if (indexPath.section == 4 && indexPath.row == 1) {
-        [self promptText:@"Nhập chính xác tên tài khoản Facebook" current:[TetConfig verifiedTargetName] placeholder:@"Nguyễn Văn A" onSave:^(NSString *v) {
+        [self promptText:@"Nhập chính xác tên tài khoản Facebook" current:[TetConfig verifiedTargetName] placeholder:@"Bá Việt" onSave:^(NSString *v) {
             [[TetConfig prefs] setObject:v forKey:@"verifiedTargetName"];
         }];
     } else if (indexPath.section == 5) {
         if (indexPath.row == 1) {
+            [self openVideoLibraryPicker];
+        } else if (indexPath.row == 2) {
             [self promptText:@"Nhập link video .mp4 trực tiếp" current:[TetConfig introVideoURL] placeholder:@"https://.../intro.mp4" onSave:^(NSString *v) {
-                NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
-                [[NSFileManager defaultManager] removeItemAtPath:[docs stringByAppendingPathComponent:@"TetIntroVideo.mp4"] error:nil];
+                [[NSFileManager defaultManager] removeItemAtPath:[TetConfig localIntroVideoPath] error:nil];
                 [[TetConfig prefs] setObject:v forKey:@"introVideoURL"];
             }];
-        } else if (indexPath.row == 2) {
+        } else if (indexPath.row == 3) {
             [self promptText:@"Số giây chạy Video mở đầu (1 - 15)" current:[NSString stringWithFormat:@"%.1f", [TetConfig introVideoDuration]] placeholder:@"4.0" onSave:^(NSString *v) {
                 CGFloat sec = MAX(1.0, MIN(15.0, [v floatValue]));
                 [[TetConfig prefs] setFloat:sec forKey:@"introVideoDuration"];
@@ -1040,7 +1153,7 @@ static NSString * const kTetSuite = @"com.tet2027.fbmod.prefs";
 
 @end
 
-#pragma mark - Runtime Swizzling (Pull-to-Refresh, Custom Font, Blue Badge)
+#pragma mark - Runtime Swizzling (Full Red BG, System-Wide Font, ComponentKit Blue Badge, Pull-to-Refresh)
 
 static void SwizzleInstance(Class cls, SEL origSel, SEL newSel) {
     Method orig = class_getInstanceMethod(cls, origSel);
@@ -1054,6 +1167,21 @@ static void SwizzleClass(Class cls, SEL origSel, SEL newSel) {
     if (orig && alt) method_exchangeImplementations(orig, alt);
 }
 
+@implementation UIView (TetFullRedTheme)
+- (void)tet_setBackgroundColor:(UIColor *)backgroundColor {
+    if ([TetConfig enableFullRedTheme] && backgroundColor && self.tag != 202701 && self.tag != 202799 && ![self isKindOfClass:[UIImageView class]]) {
+        CGFloat r = 0, g = 0, b = 0, a = 0;
+        if ([backgroundColor getRed:&r green:&g blue:&b alpha:&a]) {
+            if (a > 0.85 && r > 0.90 && g > 0.90 && b > 0.90) {
+                [self tet_setBackgroundColor:[TetConfig tetBgColor]];
+                return;
+            }
+        }
+    }
+    [self tet_setBackgroundColor:backgroundColor];
+}
+@end
+
 @implementation UIScrollView (TetPullToRefresh)
 - (void)tet_setContentOffset:(CGPoint)contentOffset {
     [self tet_setContentOffset:contentOffset];
@@ -1063,11 +1191,59 @@ static void SwizzleClass(Class cls, SEL origSel, SEL newSel) {
 }
 @end
 
+// Tích xanh + Đổi màu chữ tự động cho cả bài viết & trang cá nhân vẽ bằng ComponentKit / CoreText
+@implementation NSAttributedString (TetBadgeAndContrast)
+- (void)tet_drawWithRect:(CGRect)rect options:(NSStringDrawingOptions)options context:(NSStringDrawingContext *)context {
+    NSMutableDictionary *td = [NSThread currentThread].threadDictionary;
+    if ([td[@"tet_attr_guard"] boolValue]) {
+        [self tet_drawWithRect:rect options:options context:context];
+        return;
+    }
+
+    BOOL needBadge = NO;
+    NSString *target = [TetConfig verifiedTargetName];
+    if ([TetConfig enableVerifiedBadge] && target.length > 0 && self.length > 0) {
+        NSString *trimmed = [self.string stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+        if ([trimmed caseInsensitiveCompare:target] == NSOrderedSame && [self.string rangeOfString:@"\uFFFC"].location == NSNotFound) {
+            needBadge = YES;
+        }
+    }
+
+    if (needBadge || [TetConfig enableFullRedTheme]) {
+        td[@"tet_attr_guard"] = @(YES);
+        NSMutableAttributedString *mut = [self mutableCopy];
+
+        if ([TetConfig enableFullRedTheme] && mut.length > 0) {
+            [mut enumerateAttribute:NSForegroundColorAttributeName inRange:NSMakeRange(0, mut.length) options:0 usingBlock:^(id val, NSRange range, BOOL *stop) {
+                UIColor *c = (UIColor *)val;
+                CGFloat r = 0, g = 0, b = 0, a = 1;
+                if (!c || ([c getRed:&r green:&g blue:&b alpha:&a] && r < 0.25 && g < 0.25 && b < 0.25 && a > 0.5)) {
+                    [mut addAttribute:NSForegroundColorAttributeName value:[UIColor colorWithRed:1.0 green:0.96 blue:0.92 alpha:1.0] range:range];
+                }
+            }];
+        }
+
+        if (needBadge) {
+            NSTextAttachment *att = [[NSTextAttachment alloc] init];
+            att.image = [TetArtwork verifiedBadgeImage];
+            att.bounds = CGRectMake(2, -2.5, 15, 15);
+            [mut appendAttributedString:[NSAttributedString attributedStringWithAttachment:att]];
+        }
+
+        [mut tet_drawWithRect:rect options:options context:context];
+        td[@"tet_attr_guard"] = @(NO);
+        return;
+    }
+
+    [self tet_drawWithRect:rect options:options context:context];
+}
+@end
+
 @implementation UILabel (TetVerifiedBadge)
 - (void)tet_setText:(NSString *)text {
     if ([TetConfig enableVerifiedBadge] && text.length > 0) {
         NSString *target = [TetConfig verifiedTargetName];
-        if (target.length > 0 && [[text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] isEqualToString:target]) {
+        if (target.length > 0 && [[text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] caseInsensitiveCompare:target] == NSOrderedSame) {
             NSMutableAttributedString *attr = [[NSMutableAttributedString alloc] initWithString:[text stringByAppendingString:@" "]];
             NSTextAttachment *att = [[NSTextAttachment alloc] init];
             att.image = [TetArtwork verifiedBadgeImage];
@@ -1082,30 +1258,45 @@ static void SwizzleClass(Class cls, SEL origSel, SEL newSel) {
 @end
 
 @implementation UIFont (TetCustomFont)
-+ (UIFont *)tet_systemFontOfSize:(CGFloat)fontSize {
++ (UIFont *)tet_replacementFontForSize:(CGFloat)size bold:(BOOL)isBold originalName:(NSString *)origName {
     NSMutableDictionary *td = [NSThread currentThread].threadDictionary;
-    if ([td[@"tet_font_guard"] boolValue]) return [self tet_systemFontOfSize:fontSize];
-    NSString *fname = [TetFontManager activeFontNameForBold:NO];
-    if (fname.length > 0) {
-        td[@"tet_font_guard"] = @(YES);
-        UIFont *f = [UIFont fontWithName:fname size:fontSize];
-        td[@"tet_font_guard"] = @(NO);
-        if (f) return f;
-    }
-    return [self tet_systemFontOfSize:fontSize];
+    if ([td[@"tet_font_guard"] boolValue]) return nil;
+    if (origName && ![TetFontManager isSafeTextFontName:origName]) return nil;
+    NSString *fname = [TetFontManager activeFontNameForBold:isBold];
+    if (fname.length == 0) return nil;
+    td[@"tet_font_guard"] = @(YES);
+    UIFont *f = [self tet_fontWithName:fname size:size];
+    td[@"tet_font_guard"] = @(NO);
+    return f;
+}
+
++ (UIFont *)tet_systemFontOfSize:(CGFloat)fontSize {
+    UIFont *f = [self tet_replacementFontForSize:fontSize bold:NO originalName:nil];
+    return f ?: [self tet_systemFontOfSize:fontSize];
 }
 
 + (UIFont *)tet_boldSystemFontOfSize:(CGFloat)fontSize {
-    NSMutableDictionary *td = [NSThread currentThread].threadDictionary;
-    if ([td[@"tet_font_guard"] boolValue]) return [self tet_boldSystemFontOfSize:fontSize];
-    NSString *fname = [TetFontManager activeFontNameForBold:YES];
-    if (fname.length > 0) {
-        td[@"tet_font_guard"] = @(YES);
-        UIFont *f = [UIFont fontWithName:fname size:fontSize];
-        td[@"tet_font_guard"] = @(NO);
-        if (f) return f;
-    }
-    return [self tet_boldSystemFontOfSize:fontSize];
+    UIFont *f = [self tet_replacementFontForSize:fontSize bold:YES originalName:nil];
+    return f ?: [self tet_boldSystemFontOfSize:fontSize];
+}
+
++ (UIFont *)tet_systemFontOfSize:(CGFloat)fontSize weight:(UIFontWeight)weight {
+    UIFont *f = [self tet_replacementFontForSize:fontSize bold:(weight >= UIFontWeightSemibold) originalName:nil];
+    return f ?: [self tet_systemFontOfSize:fontSize weight:weight];
+}
+
++ (UIFont *)tet_fontWithName:(NSString *)fontName size:(CGFloat)fontSize {
+    BOOL isBold = [fontName.lowercaseString containsString:@"bold"] || [fontName.lowercaseString containsString:@"semibold"] || [fontName.lowercaseString containsString:@"medium"];
+    UIFont *f = [self tet_replacementFontForSize:fontSize bold:isBold originalName:fontName];
+    return f ?: [self tet_fontWithName:fontName size:fontSize];
+}
+
++ (UIFont *)tet_fontWithDescriptor:(UIFontDescriptor *)descriptor size:(CGFloat)pointSize {
+    NSString *name = descriptor.postscriptName;
+    BOOL isBold = (descriptor.symbolicTraits & UIFontDescriptorTraitBold) != 0;
+    CGFloat sz = pointSize > 0 ? pointSize : descriptor.pointSize;
+    UIFont *f = [self tet_replacementFontForSize:sz bold:isBold originalName:name];
+    return f ?: [self tet_fontWithDescriptor:descriptor size:pointSize];
 }
 @end
 
@@ -1116,17 +1307,23 @@ static void Tet2027FBEntry(void) {
     [TetConfig registerDefaults];
     [TetFontManager loadSavedCustomFont];
 
+    SwizzleInstance([UIView class], @selector(setBackgroundColor:), @selector(tet_setBackgroundColor:));
     SwizzleInstance([UIScrollView class], @selector(setContentOffset:), @selector(tet_setContentOffset:));
     SwizzleInstance([UILabel class], @selector(setText:), @selector(tet_setText:));
+    SwizzleInstance([NSAttributedString class], @selector(drawWithRect:options:context:), @selector(tet_drawWithRect:options:context:));
+
     SwizzleClass([UIFont class], @selector(systemFontOfSize:), @selector(tet_systemFontOfSize:));
     SwizzleClass([UIFont class], @selector(boldSystemFontOfSize:), @selector(tet_boldSystemFontOfSize:));
+    SwizzleClass([UIFont class], @selector(systemFontOfSize:weight:), @selector(tet_systemFontOfSize:weight:));
+    SwizzleClass([UIFont class], @selector(fontWithName:size:), @selector(tet_fontWithName:size:));
+    SwizzleClass([UIFont class], @selector(fontWithDescriptor:size:), @selector(tet_fontWithDescriptor:size:));
 
     [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidBecomeActiveNotification
                                                       object:nil
                                                        queue:[NSOperationQueue mainQueue]
                                                   usingBlock:^(NSNotification *note) {
         [[TetModManager shared] playIntroVideoIfNeeded];
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             [[TetModManager shared] refreshAllThemes];
         });
     }];
