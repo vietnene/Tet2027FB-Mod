@@ -23,6 +23,8 @@ jobs:
             -framework CoreText \
             -framework AVFoundation \
             -framework CoreGraphics \
+            -framework PhotosUI \
+            -framework UniformTypeIdentifiers \
             -install_name @rpath/Tet2027FB.dylib \
             Tet2027FB.m -o Tet2027FB.dylib
           file Tet2027FB.dylib
